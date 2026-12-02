@@ -33,11 +33,8 @@ export function apply3(m: Mat3, v: Vec3): Vec3 {
 }
 
 export function mul3(a: Mat3, b: Mat3): Mat3 {
-  const out: number[] = [];
-  for (let r = 0; r < 3; r++) {
-    for (let c = 0; c < 3; c++) out.push(a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]);
-  }
-  return out as unknown as Mat3;
+  const at = (r: number, c: number) => a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
+  return [at(0, 0), at(0, 1), at(0, 2), at(1, 0), at(1, 1), at(1, 2), at(2, 0), at(2, 1), at(2, 2)];
 }
 
 export function inv3(m: Mat3): Mat3 {

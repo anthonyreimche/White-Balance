@@ -21,8 +21,7 @@ import {
   selectedEntry,
   type PhotoKind,
 } from "./presets";
-import { ADAPTATION_KEY } from "./stages";
-import { cls } from "./styles";
+import { ADAPTATION_KEY, TINT_RANGE } from "./stages";
 
 /** The eyedropper: the press makes that point of the image neutral, then the
  *  tool puts itself down. */
@@ -51,7 +50,7 @@ function asShotLine(kind: PhotoKind, asShot: number, mode: string | undefined): 
 
 export function WhiteBalancePanel() {
   const { Panel, Slider, PickerIcon, AutoButton } = api.components;
-  const { Button, Row, Select } = api.ui;
+  const { Button, Row, Select, Stack, Text } = api.ui;
   const useDevelopStore = api.stores.useDevelopStore;
   const temperature = useDevelopStore((s) => s.params.temperature);
   const tint = useDevelopStore((s) => s.params.tint);
@@ -124,64 +123,69 @@ export function WhiteBalancePanel() {
 
   return (
     <Panel title="White Balance">
-      <div className={cls.toolbar}>
-        <Button
-          size="sm"
-          active={picking}
-          onClick={() => api.develop.setPickDrag(picking ? null : EYEDROPPER)}
-          disabled={!hasHistogram}
-          title="White balance selector — click a neutral grey in the image"
-          aria-pressed={picking}
-        >
-          <Row gap={4} align="center">
-            <PickerIcon size={12} />
-            Picker
-          </Row>
-        </Button>
-        <AutoButton onClick={() => void runAuto()} disabled={!hasHistogram} title="Auto white balance (grey-world)" />
-      </div>
-      <div className={cls.preset}>
+      <Stack gap={8}>
+        {/* Core's AutoButton carries an 8px bottom margin; centring would drop Picker 4px below it. */}
+        <Row justify="space-between" align="flex-start">
+          <Button
+            size="sm"
+            active={picking}
+            onClick={() => api.develop.setPickDrag(picking ? null : EYEDROPPER)}
+            disabled={!hasHistogram}
+            title="White balance selector — click a neutral grey in the image"
+            aria-pressed={picking}
+          >
+            <Row gap={4} align="center">
+              <PickerIcon size={12} />
+              Picker
+            </Row>
+          </Button>
+          <AutoButton onClick={() => void runAuto()} disabled={!hasHistogram} title="Auto white balance (grey-world)" />
+        </Row>
         <Select value={entry} onChange={choose} groups={groups} ariaLabel="White balance preset" />
-      </div>
-      <div className={cls.sliders}>
-        {relative ? (
-          <Slider
-            label="Temp"
-            value={relativeTemp(temperature, asShotTemperature)}
-            min={-100}
-            max={100}
-            step={1}
-            defaultValue={0}
-            onChange={(v) => setParam("temperature", kelvinForRelative(v, asShotTemperature))}
-            onCommit={() => void commitEdit("Temperature")}
-            onAuto={onAuto}
-          />
-        ) : (
-          <Slider
-            label="Temp"
-            value={temperature}
-            min={2000}
-            max={50000}
-            step={10}
-            defaultValue={asShotTemperature}
-            onChange={(v) => setParam("temperature", v)}
-            onCommit={() => void commitEdit("Temperature")}
-            onAuto={onAuto}
-          />
-        )}
-        <Slider
-          label="Tint"
-          value={tint}
-          min={-150}
-          max={150}
-          defaultValue={0}
-          onChange={(v) => setParam("tint", v)}
-          onCommit={() => void commitEdit("Tint")}
-          onAuto={onAuto}
-        />
-      </div>
-      {line && <p className={cls.asShot}>{line}</p>}
-      <div className={cls.preset}>
+        <Stack gap={4}>
+          <Stack gap={2}>
+            {relative ? (
+              <Slider
+                label="Temp"
+                value={relativeTemp(temperature, asShotTemperature)}
+                min={-100}
+                max={100}
+                step={1}
+                defaultValue={0}
+                onChange={(v) => setParam("temperature", kelvinForRelative(v, asShotTemperature))}
+                onCommit={() => void commitEdit("Temperature")}
+                onAuto={onAuto}
+              />
+            ) : (
+              <Slider
+                label="Temp"
+                value={temperature}
+                min={2000}
+                max={50000}
+                step={10}
+                defaultValue={asShotTemperature}
+                onChange={(v) => setParam("temperature", v)}
+                onCommit={() => void commitEdit("Temperature")}
+                onAuto={onAuto}
+              />
+            )}
+            <Slider
+              label="Tint"
+              value={tint}
+              min={TINT_RANGE.min}
+              max={TINT_RANGE.max}
+              defaultValue={0}
+              onChange={(v) => setParam("tint", v)}
+              onCommit={() => void commitEdit("Tint")}
+              onAuto={onAuto}
+            />
+          </Stack>
+          {line && (
+            <Text tone="secondary" size="xs">
+              {line}
+            </Text>
+          )}
+        </Stack>
         <Select
           value={String(adaptation)}
           onChange={chooseAdaptation}
@@ -189,16 +193,17 @@ export function WhiteBalancePanel() {
           ariaLabel="White balance adaptation"
           title={ADAPTATION_TITLE}
         />
-      </div>
+      </Stack>
     </Panel>
   );
 }
 
 function WhiteBalanceMaskPanel() {
   const { Slider } = api.components;
+  const { Stack } = api.ui;
   const scope = api.develop.useMaskScope();
   return (
-    <div className={cls.sliders}>
+    <Stack gap={2}>
       <Slider
         label="Temp"
         value={scope.adj.temperature}
@@ -219,7 +224,7 @@ function WhiteBalanceMaskPanel() {
         onChange={(v) => scope.setAdj({ tint: v })}
         onCommit={() => scope.commit("Mask Tint")}
       />
-    </div>
+    </Stack>
   );
 }
 

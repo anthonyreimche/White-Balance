@@ -48,28 +48,6 @@ A release's major version is its line, the process version its stage text was
 written for. White balance never differed between process versions, so every
 line carries the same text.
 
-## Camera presets
-
-`src/camera-presets.data.ts` is generated from darktable's
-`data/wb_presets.json` (GPL-3.0-or-later) by `scripts/camera-presets.mjs`; the
-file's header names the darktable commit. To refresh it, download that file
-and run:
-
-```bash
-node scripts/camera-presets.mjs <path to wb_presets.json> <darktable commit>
-```
-
-Canon's Rebel and Kiss names find their EOS body through
-`src/camera-aliases.data.ts`, generated from rawspeed's `data/cameras.xml` by
-`scripts/camera-aliases.mjs`:
-
-```bash
-node scripts/camera-aliases.mjs <path to cameras.xml> <rawspeed commit>
-```
-
-`docs/SPEC.md` explains how a preset becomes Temp and Tint, and why DNGs and
-JPEGs get different menus.
-
 ## Development
 
 ```bash
@@ -83,3 +61,32 @@ npm run check    # all three, in that order
 `test/white-balance.test.tsx` pins the stage text with the same hash as
 Safelight's own copy (`src/rendering/webgl/essential-stages.test.ts` in the
 app). Change both together.
+
+### Camera presets
+
+`src/camera-presets.data.ts` is generated from the upstream white balance
+preset list (see Credits) by `scripts/camera-presets.mjs`; the file's header
+names the upstream commit. To refresh it, download that file and run:
+
+```bash
+node scripts/camera-presets.mjs <path to wb_presets.json> <upstream commit>
+```
+
+Canon's Rebel and Kiss names find their EOS body through
+`src/camera-aliases.data.ts`, generated from the upstream camera list (see
+Credits) by `scripts/camera-aliases.mjs`:
+
+```bash
+node scripts/camera-aliases.mjs <path to cameras.xml> <upstream commit>
+```
+
+`docs/SPEC.md` explains how a preset becomes Temp and Tint, and why DNGs and
+JPEGs get different menus.
+
+## Credits
+
+- The camera presets come from darktable's `data/wb_presets.json`
+  (GPL-3.0-or-later).
+- The Canon Rebel and Kiss aliases come from rawspeed's `data/cameras.xml`.
+- The adaptation maths is ported from libre-dt-lab, a darktable fork (GPL v3
+  or later); `src/adaptation.ts` names its source files and copyright holders.

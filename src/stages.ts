@@ -27,11 +27,22 @@ import {
   XYZ_TO_REC2020,
   type Mat3,
 } from "./adaptation";
-import type { Line, ProcessingStageContribution, UniformDeclaration } from "./safelight";
+import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
+
+/** A release line: the process version its stage text was written for, and
+ *  the extension's major version. */
+export type Line = 1 | 2 | 3;
 
 export const STAGE_ID = "safelight.white-balance.balance";
 
 const float = (key: string): UniformDeclaration => ({ key, glslType: "float", default: 0 });
+
+/** The Tint track. A typed value past it is held to it: core's green gain
+ *  reaches zero at +250 and flips sign beyond, and the adapt block divides by
+ *  it, so a tint that far renders green or black. */
+export const TINT_RANGE = { min: -150, max: 150 } as const;
+
+const clampTint = (tint: number): number => Math.min(TINT_RANGE.max, Math.max(TINT_RANGE.min, tint));
 
 /** The stage of release line `_line`: the same on every line. */
 export function whiteBalanceStage(_line: Line): ProcessingStageContribution {
@@ -42,7 +53,7 @@ export function whiteBalanceStage(_line: Line): ProcessingStageContribution {
     anchor: "white-balance",
     glsl: "lin = applyWhiteBalance(lin, uTemperature, uTint, uAsShotTemperature);",
     uniforms: [float("uTemperature"), float("uTint")],
-    derive: (p) => ({ uTemperature: p.temperature, uTint: p.tint }),
+    derive: (p) => ({ uTemperature: p.temperature, uTint: clampTint(p.tint) }),
   };
 }
 

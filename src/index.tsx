@@ -9,20 +9,17 @@
 // saved layouts keep it where it was.
 
 import { initRuntime } from "./rt";
-import type { Line, SafelightAPI } from "./safelight";
-import { ADAPTATION_KEY, adaptationStage, whiteBalanceStage } from "./stages";
-import { whiteBalanceCss } from "./styles";
+import type { SafelightAPI } from "./safelight";
+import { ADAPTATION_KEY, type Line, adaptationStage, whiteBalanceStage } from "./stages";
 import { WHITE_BALANCE_MASK_PANEL, WhiteBalancePanel } from "./WhiteBalancePanel";
 
 export const PANEL_ID = "core.white-balance";
-export const STYLESHEET_ID = "safelight.white-balance.styles";
 
 /** The release line: this release's major version (vite.config.ts). */
 export const LINE = __SAFELIGHT_LINE__ as Line;
 
 export function activate(host: SafelightAPI): void {
   initRuntime(host);
-  host.registerStylesheet({ id: STYLESHEET_ID, css: whiteBalanceCss(host.ui.tokens) });
   host.registerProcessingStage(whiteBalanceStage(LINE));
   host.registerProcessingStage(adaptationStage());
   host.registerPanel({

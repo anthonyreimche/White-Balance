@@ -10,13 +10,13 @@
 import { createHash } from "node:crypto";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { LINE, PANEL_ID, STYLESHEET_ID, activate } from "../src/index";
+import { LINE, PANEL_ID, activate } from "../src/index";
 import { React, initRuntime } from "../src/rt";
-import type { Line, ProcessingStageContribution } from "../src/safelight";
-import { ADAPTATION_KEY, STAGE_ID, adaptationStage, whiteBalanceStage } from "../src/stages";
+import type { ProcessingStageContribution } from "../src/safelight";
+import { ADAPTATION_KEY, STAGE_ID, type Line, adaptationStage, whiteBalanceStage } from "../src/stages";
 import { EYEDROPPER, WHITE_BALANCE_MASK_PANEL, WhiteBalancePanel } from "../src/WhiteBalancePanel";
 import manifest from "../safelight.json";
-import { AS_SHOT, AUTO_RESULT, Z6_RAW, fakeApi } from "./support/fake-api";
+import { AS_SHOT, AUTO_RESULT, Z6_RAW, deriveFor, fakeApi } from "./support/fake-api";
 
 /** The app's hash of this stage's text (src/rendering/webgl/essential-stages.test.ts). */
 const LINE_HASH = "3d219c7b3496d44c42b88403910030e33bb3ce40aaab9411e1846d661ae4c998";
@@ -37,10 +37,24 @@ describe("whiteBalanceStage", () => {
   it("runs at the white-balance anchor on the scene colour, from the photo's Temp and Tint", () => {
     const stage = whiteBalanceStage(3);
     expect(stage).toMatchObject({ id: STAGE_ID, phase: "scene-linear", anchor: "white-balance" });
-    expect(stage.derive?.({ temperature: 5100, tint: -12 }, { settings: (_k, f) => f })).toEqual({
+    expect(deriveFor(stage, 5100, -12)).toEqual({
       uTemperature: 5100,
       uTint: -12,
     });
+  });
+
+  // Core's tint gain reaches zero at +250 and goes negative past it: the photo
+  // turns green at RGB gains and black at CAT16, whose adapt block divides by it.
+  it.each([
+    [600, 150],
+    [1e6, 150],
+    [-1000, -150],
+  ])("holds a typed Tint of %d to the track, at %d", (typed, held) => {
+    expect(deriveFor(whiteBalanceStage(3), 5100, typed)).toEqual({ uTemperature: 5100, uTint: held });
+  });
+
+  it("passes a typed Temp past the track through, as it renders sanely", () => {
+    expect(deriveFor(whiteBalanceStage(3), 1e9, 0)).toEqual({ uTemperature: 1e9, uTint: 0 });
   });
 });
 
@@ -73,13 +87,17 @@ describe("activate", () => {
     ]);
   });
 
-  it("registers the stage of its line and its stylesheet", () => {
+  it("registers the stage of its line, and no stylesheet of its own", () => {
     const rig = fakeApi();
     activate(rig.api);
     expect(LINE).toBe(Number(manifest.version.split(".")[0]));
     expect(LINE).toBe(3);
     expect(rig.stages.map(text)).toEqual([text(whiteBalanceStage(LINE)), text(adaptationStage())]);
-    expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
+    expect(rig.stylesheets).toEqual([]);
+  });
+
+  it("asks for Safelight 3.2.9, the first with the kit's Text", () => {
+    expect(manifest.minAppVersion).toBe("3.2.9");
   });
 });
 
@@ -92,6 +110,10 @@ function panel(opts?: Parameters<typeof fakeApi>[0]) {
 
 const picker = () => screen.getByRole("button", { name: /Picker/ });
 
+/** What the kit or the stubs drew `el` as. */
+const drawnAs = (el: Element) =>
+  el.getAttribute("data-kit") ?? (el.hasAttribute("data-select") ? "select" : el.hasAttribute("data-slider") ? "slider" : el.tagName.toLowerCase());
+
 describe("the White Balance panel", () => {
   it("holds the eyedropper while Picker is on", () => {
     const { rig } = panel();
@@ -100,6 +122,28 @@ describe("the White Balance panel", () => {
     expect(picker().getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(picker());
     expect(rig.held()).toBeNull();
+  });
+
+  it("spaces the panel with the app's Row and Stacks, not rules of its own", () => {
+    const { view } = panel();
+    const body = view.container.querySelector("section > [data-kit='stack']");
+    expect(body?.getAttribute("data-gap")).toBe("8");
+    const [toolbar, preset, values, adaptation] = [...(body?.children ?? [])];
+    expect([toolbar, preset, values, adaptation].map(drawnAs)).toEqual(["row", "select", "stack", "select"]);
+    expect(toolbar.getAttribute("data-justify")).toBe("space-between");
+    expect(toolbar.contains(picker())).toBe(true);
+    expect(values.getAttribute("data-gap")).toBe("4");
+    const [sliders, asShot] = [...values.children];
+    expect([sliders, asShot].map(drawnAs)).toEqual(["stack", "text"]);
+    expect(sliders.getAttribute("data-gap")).toBe("2");
+    expect([...sliders.children].map(drawnAs)).toEqual(["slider", "slider"]);
+  });
+
+  it("tops-aligns Picker with Auto, since core's Auto carries an 8px bottom margin that centring would split", () => {
+    const { view } = panel();
+    const toolbar = view.container.querySelector("section > [data-kit='stack'] > [data-kit='row']");
+    expect(toolbar?.contains(picker())).toBe(true);
+    expect(toolbar?.getAttribute("data-align")).toBe("flex-start");
   });
 
   it("draws Picker as the app's small button, lit while it is on", () => {
@@ -279,7 +323,8 @@ describe("the preset menu", () => {
     const { rig, view } = panel();
     await act(async () => rig.select().onChange("auto"));
     expect(rig.autos).toEqual(["whiteBalance"]);
-    expect(rig.develop.getState().params).toMatchObject(AUTO_RESULT);
+    const { temperature, tint } = rig.develop.getState().params;
+    expect({ temperature, tint }).toEqual(AUTO_RESULT);
     expect(rig.select().value).toBe("auto");
     act(() => rig.sliders(view.container)[1].onChange(AUTO_RESULT.tint + 1));
     expect(rig.select().value).toBe("custom");
@@ -319,6 +364,14 @@ describe("the preset menu", () => {
 });
 
 describe("the as-shot line", () => {
+  it("is the app's small secondary text, which grows with Larger text", () => {
+    panel();
+    const line = screen.getByText(`As shot ${AS_SHOT} K · Auto`);
+    expect(drawnAs(line)).toBe("text");
+    expect(line.getAttribute("data-tone")).toBe("secondary");
+    expect(line.getAttribute("data-size")).toBe("xs");
+  });
+
   it("reads a RAW's as-shot Kelvin and its EXIF white balance", () => {
     panel();
     expect(screen.getByText(`As shot ${AS_SHOT} K · Auto`)).toBeTruthy();
@@ -354,6 +407,17 @@ describe("the mask instance", () => {
     expect(rig.mask.adj).toEqual({ temperature: 30, tint: 0 });
     expect(rig.mask.commits).toEqual(["Mask Temp"]);
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("stacks its sliders the way the panel does", () => {
+    const rig = fakeApi();
+    initRuntime(rig.api);
+    const Mask = WHITE_BALANCE_MASK_PANEL.component;
+    const view = render(<Mask />);
+    const sliders = view.container.firstElementChild;
+    expect(sliders && drawnAs(sliders)).toBe("stack");
+    expect(sliders?.getAttribute("data-gap")).toBe("2");
+    expect([...(sliders?.children ?? [])].map(drawnAs)).toEqual(["slider", "slider"]);
   });
 
   it("draws plain tracks", () => {
