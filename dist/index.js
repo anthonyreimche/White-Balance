@@ -241,47 +241,47 @@ function I() {
 }
 //#endregion
 //#region src/blackbody.ts
-var L = 1e3, R = 5e4, z = 2e3, ee = 5e4, te = 150, ne = .6, re = 8e-4, ie = 6500, B = 240;
-function ae(e) {
+var L = 1e3, ee = 5e4, R = 2e3, te = 5e4, ne = 150, re = .6, ie = 8e-4, ae = 6500, z = 240;
+function oe(e) {
 	return e <= .04045 ? e / 12.92 : ((e + .055) / 1.055) ** 2.4;
 }
-function V(e) {
-	let t = Math.min(R, Math.max(L, e)) / 100, n, r, i;
+function B(e) {
+	let t = Math.min(ee, Math.max(L, e)) / 100, n, r, i;
 	t <= 66 ? (n = 255, r = 99.4708025861 * Math.log(t) - 161.1195681661) : (n = 329.698727446 * (t - 60) ** -.1332047592, r = 288.1221695283 * (t - 60) ** -.0755148492), i = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
-	let a = (e) => ae(Math.min(1, Math.max(re, e / 255)));
+	let a = (e) => oe(Math.min(1, Math.max(ie, e / 255)));
 	return [
 		a(n),
 		a(r),
 		a(i)
 	];
 }
-function oe(e, t) {
-	let n = V(t), r = V(e), i = n[1] / r[1];
+function se(e, t) {
+	let n = B(t), r = B(e), i = n[1] / r[1];
 	return [
 		n[0] / r[0] / i,
 		1,
 		n[2] / r[2] / i
 	];
 }
-function se(e) {
-	return (1 - e) * (te / ne);
+function ce(e) {
+	return (1 - e) * (ne / re);
 }
-function ce(e, t = ie) {
-	let n = V(t), r = t, i = Infinity;
-	for (let t = 0; t <= B; t++) {
-		let a = z * (ee / z) ** +(t / B), o = V(a), s = Math.abs(Math.log(n[0] / o[0] / (n[2] / o[2])) - e);
+function le(e, t = ae) {
+	let n = B(t), r = t, i = Infinity;
+	for (let t = 0; t <= z; t++) {
+		let a = R * (te / R) ** +(t / z), o = B(a), s = Math.abs(Math.log(n[0] / o[0] / (n[2] / o[2])) - e);
 		s < i && (i = s, r = a);
 	}
 	return r;
 }
-function H(e, t, n) {
+function V(e, t, n) {
 	if (!(e > 0) || !(t > 0) || !(n > 0)) return;
-	let r = ce(Math.log(e / t / (n / t)));
+	let r = le(Math.log(e / t / (n / t)));
 	return Math.round(r / 10) * 10;
 }
 //#endregion
 //#region src/camera-aliases.data.ts
-var le = [
+var ue = [
 	["Canon EOS REBEL SL1", "EOS 100D"],
 	["Canon EOS Kiss X7", "EOS 100D"],
 	["Canon EOS Rebel SL2", "EOS 200D"],
@@ -328,7 +328,7 @@ var le = [
 	["Canon EOS Kiss Digital X", "EOS 400D"],
 	["Canon EOS KISS M", "EOS M50"],
 	["Canon EOS KISS M2", "EOS M50 Mark II"]
-], ue = [
+], de = [
 	[
 		"Canon",
 		"PowerShot A630",
@@ -20505,23 +20505,23 @@ var le = [
 			]
 		]
 	]
-], U = (e, t, n) => ({
+], H = (e, t, n) => ({
 	id: `preset:${e}`,
 	label: e,
 	temperature: t,
 	tint: n
-}), de = [
-	U("Daylight", 5500, 0),
-	U("Cloudy", 6500, 0),
-	U("Shade", 7500, 0),
-	U("Tungsten", 2850, 0),
-	U("Fluorescent", 3800, 16),
-	U("Flash", 5500, 0)
+}), fe = [
+	H("Daylight", 5500, 0),
+	H("Cloudy", 6500, 0),
+	H("Shade", 7500, 0),
+	H("Tungsten", 2850, 0),
+	H("Fluorescent", 3800, 16),
+	H("Flash", 5500, 0)
 ];
-function W(e) {
+function U(e) {
 	return !e || !((e.exif.colorTemperature ?? 0) > 0) ? "rendered" : /\.dng$/i.test(e.filename) ? "dng" : "camera-raw";
 }
-var G = (e) => e.toLowerCase().replace(/[^a-z0-9]/g, ""), fe = [
+var W = (e) => e.toLowerCase().replace(/[^a-z0-9]/g, ""), pe = [
 	["olympus", [
 		"olympus",
 		"omdigital",
@@ -20539,91 +20539,91 @@ var G = (e) => e.toLowerCase().replace(/[^a-z0-9]/g, ""), fe = [
 	["panasonic", ["panasonic"]],
 	["samsung", ["samsung"]],
 	["sony", ["sony"]]
-], pe = /^(konicaminolta|minolta|canon|nikon|pentax|ricoh|leica|olympus|panasonic|sony|samsung|kodak|fujifilm|phaseone|leaf)(?=.)/;
-function K(e) {
-	let t = G(e);
-	return fe.find(([, e]) => e.some((e) => t.includes(e)))?.[0];
+], me = /^(konicaminolta|minolta|canon|nikon|pentax|ricoh|leica|olympus|panasonic|sony|samsung|kodak|fujifilm|phaseone|leaf)(?=.)/;
+function G(e) {
+	let t = W(e);
+	return pe.find(([, e]) => e.some((e) => t.includes(e)))?.[0];
 }
-var q = (e) => G(e).replace(pe, ""), J;
-function me() {
-	if (J) return J;
-	J = /* @__PURE__ */ new Map();
-	for (let e of ue) {
-		let t = `${K(e[0])}|${q(e[1])}`;
-		J.has(t) || J.set(t, e);
+var K = (e) => W(e).replace(me, ""), q;
+function he() {
+	if (q) return q;
+	q = /* @__PURE__ */ new Map();
+	for (let e of de) {
+		let t = `${G(e[0])}|${K(e[1])}`;
+		q.has(t) || q.set(t, e);
 	}
-	for (let [e, t] of le) {
-		let n = J.get(`canon|${q(t)}`), r = `canon|${q(e)}`;
-		n && !J.has(r) && J.set(r, n);
+	for (let [e, t] of ue) {
+		let n = q.get(`canon|${K(t)}`), r = `canon|${K(e)}`;
+		n && !q.has(r) && q.set(r, n);
 	}
-	return J;
+	return q;
 }
-function he(e, t) {
+function ge(e, t) {
 	if (!e || !t) return;
-	let n = K(e);
-	if (n) return me().get(`${n}|${q(t)}`);
+	let n = G(e);
+	if (n) return he().get(`${n}|${K(t)}`);
 }
-var ge = [
+var _e = [
 	"Daylight",
 	"Direct Sunlight",
 	"Sunny"
 ];
-function _e(e, t) {
+function ve(e, t) {
 	if (t) return [t[0] / t[1], t[2] / t[1]];
-	let n = e.find(([e]) => ge.includes(e));
+	let n = e.find(([e]) => _e.includes(e));
 	return n && [n[1], n[2]];
 }
-function ve(e, t) {
-	let [, , n] = e, r = _e(n, t), i = r && H(r[0], 1, r[1]), a = [];
+function ye(e, t) {
+	let [, , n] = e, r = ve(n, t), i = r && V(r[0], 1, r[1]), a = [];
 	for (let [e, t, o] of n) {
-		let n = H(t, 1, o);
+		let n = V(t, 1, o);
 		if (n === void 0) continue;
 		let s = 0;
 		if (r && i !== void 0) {
-			let [e, , a] = oe(n, i), c = Math.sqrt(t / r[0] * (o / r[1])) / Math.sqrt(e * a);
-			s = Math.round(se(1 / c)) || 0;
+			let [e, , a] = se(n, i), c = Math.sqrt(t / r[0] * (o / r[1])) / Math.sqrt(e * a);
+			s = Math.round(ce(1 / c)) || 0;
 		}
-		a.push(U(e, n, s));
+		a.push(H(e, n, s));
 	}
 	return a;
 }
-function ye(e) {
-	let t = W(e);
+function be(e) {
+	let t = U(e);
 	if (t === "dng") return {
-		presets: de,
+		presets: fe,
 		missing: !1
 	};
 	if (t === "rendered" || !e) return {
 		presets: [],
 		missing: !1
 	};
-	let n = he(e.exif.cameraMake, e.exif.cameraModel);
+	let n = ge(e.exif.cameraMake, e.exif.cameraModel);
 	return n ? {
 		title: `${n[0]} ${n[1]}`,
-		presets: ve(n, e.exif.asShotMultipliers),
+		presets: ye(n, e.exif.asShotMultipliers),
 		missing: !1
 	} : {
 		presets: [],
 		missing: !0
 	};
 }
-var Y = (e, t) => e.temperature === t.temperature && e.tint === t.tint;
-function be(e, t, n, r) {
-	if (Y(e, {
+var J = (e, t) => e.temperature === t.temperature && e.tint === t.tint;
+function xe(e, t, n, r) {
+	if (J(e, {
 		temperature: t,
 		tint: 0
 	})) return "as-shot";
-	let i = n.find((t) => Y(e, t));
-	return i ? i.id : r && Y(e, r) ? "auto" : "custom";
+	let i = n.find((t) => J(e, t));
+	return i ? i.id : r && J(e, r) ? "auto" : "custom";
 }
-var X = 1e6, Z = 5e4;
-function xe(e, t) {
-	return Math.round(X / t - X / e) || 0;
-}
+var Y = 1e6, X = 5e4;
 function Se(e, t) {
+	return Math.round(Y / t - Y / e) || 0;
+}
+function Z(e, t) {
 	if (e === 0) return t;
-	let n = X / t - e;
-	return n <= X / Z ? Z : X / n;
+	let n = Y / t - e;
+	return n <= Y / X ? X : Y / n;
 }
 //#endregion
 //#region src/WhiteBalancePanel.tsx
@@ -20637,109 +20637,104 @@ function Ee(e, t, n) {
 	return e === "rendered" ? n ? `As shot · ${n}` : null : n ? `As shot ${t} K · ${n}` : `As shot ${t} K`;
 }
 function De() {
-	let { Panel: n, Slider: r, PickerIcon: i, AutoButton: a } = t.components, { Button: o, Row: s, Select: c, Stack: l, Text: u } = t.ui, d = t.stores.useDevelopStore, f = d((e) => e.params.temperature), p = d((e) => e.params.tint), m = d((e) => e.setParam), h = d((e) => e.commitEdit), g = d((e) => e.histogram != null), _ = d((e) => e.asShotTemperature), b = d((e) => y(e.paramBag[j])), x = d((e) => e.setDynParams), S = t.develop.usePickDragHeld(), C = t.catalog.useActivePhoto(), [, w] = e.useReducer((e) => e + 1, 0), T = W(C), D = e.useMemo(() => ye(C), [C]), O = C ? Q.get(C.id) ?? null : null, k = be({
-		temperature: f,
-		tint: p
-	}, _, D.presets, O), A = Ee(T, _, C?.exif.whiteBalance), M = async () => {
-		if (!g) return;
-		let e = d.getState();
+	let { Panel: n, Slider: r, AutoButton: i } = t.components, { PickerButton: a, Row: o, Select: s, Stack: c, Text: l } = t.ui, u = t.stores.useDevelopStore, d = u((e) => e.params.temperature), f = u((e) => e.params.tint), p = u((e) => e.setParam), m = u((e) => e.commitEdit), h = u((e) => e.histogram != null), g = u((e) => e.asShotTemperature), _ = u((e) => y(e.paramBag[j])), b = u((e) => e.setDynParams), x = t.develop.usePickDragHeld(), S = t.catalog.useActivePhoto(), [, C] = e.useReducer((e) => e + 1, 0), w = U(S), T = e.useMemo(() => be(S), [S]), D = S ? Q.get(S.id) ?? null : null, O = xe({
+		temperature: d,
+		tint: f
+	}, g, T.presets, D), k = Ee(w, g, S?.exif.whiteBalance), A = async () => {
+		if (!h) return;
+		let e = u.getState();
 		await t.develop.autoAdjust.whiteBalance();
-		let n = d.getState(), { temperature: r, tint: i } = n.params, a = r !== e.params.temperature || i !== e.params.tint;
+		let n = u.getState(), { temperature: r, tint: i } = n.params, a = r !== e.params.temperature || i !== e.params.tint;
 		e.photoId && n.photoId === e.photoId && a && (Q.set(e.photoId, {
 			temperature: r,
 			tint: i
-		}), w());
-	}, N = g ? () => void M() : void 0, P = (e, t, n) => {
-		m("temperature", t), m("tint", n), h(`White Balance: ${e}`);
+		}), C());
+	}, M = h ? () => void A() : void 0, N = (e, t, n) => {
+		p("temperature", t), p("tint", n), m(`White Balance: ${e}`);
+	}, P = (e) => {
+		if (e === "auto") return void A();
+		if (e === "as-shot") return N("As Shot", g, 0);
+		let t = T.presets.find((t) => t.id === e);
+		t && N(t.label, t.temperature, t.tint);
 	}, F = (e) => {
-		if (e === "auto") return void M();
-		if (e === "as-shot") return P("As Shot", _, 0);
-		let t = D.presets.find((t) => t.id === e);
-		t && P(t.label, t.temperature, t.tint);
-	}, I = (e) => {
 		let t = y(Number(e));
-		t !== b && (x({ [j]: t }), h(`White Balance: ${v[t]}`));
-	}, L = [{ items: [{
+		t !== _ && (b({ [j]: t }), m(`White Balance: ${v[t]}`));
+	}, I = [{ items: [{
 		value: "as-shot",
 		label: "As Shot"
 	}, {
 		value: "auto",
 		label: "Auto",
-		disabled: !g
+		disabled: !h
 	}] }];
-	D.presets.length > 0 && L.push({
-		title: D.title,
-		items: D.presets.map((e) => ({
+	T.presets.length > 0 && I.push({
+		title: T.title,
+		items: T.presets.map((e) => ({
 			value: e.id,
 			label: e.label
 		}))
-	}), D.missing && L.push({ items: [{
+	}), T.missing && I.push({ items: [{
 		value: "none",
 		label: "No presets for this camera",
 		disabled: !0
-	}] }), L.push({ items: [{
+	}] }), I.push({ items: [{
 		value: "custom",
 		label: "Custom",
 		disabled: !0
 	}] });
-	let R = T === "rendered";
-	return /* @__PURE__ */ e.createElement(n, { title: "White Balance" }, /* @__PURE__ */ e.createElement(l, { gap: 8 }, /* @__PURE__ */ e.createElement(s, {
+	let L = w === "rendered";
+	return /* @__PURE__ */ e.createElement(n, { title: "White Balance" }, /* @__PURE__ */ e.createElement(c, { gap: 8 }, /* @__PURE__ */ e.createElement(o, {
 		justify: "space-between",
 		align: "flex-start"
-	}, /* @__PURE__ */ e.createElement(o, {
-		size: "sm",
-		active: S,
-		onClick: () => t.develop.setPickDrag(S ? null : Ce),
-		disabled: !g,
-		title: "White balance selector — click a neutral grey in the image",
-		"aria-pressed": S
-	}, /* @__PURE__ */ e.createElement(s, {
-		gap: 4,
-		align: "center"
-	}, /* @__PURE__ */ e.createElement(i, { size: 12 }), "Picker")), /* @__PURE__ */ e.createElement(a, {
-		onClick: () => void M(),
-		disabled: !g,
+	}, /* @__PURE__ */ e.createElement(a, {
+		active: x,
+		onClick: () => t.develop.setPickDrag(x ? null : Ce),
+		disabled: !h,
+		title: "White balance selector — click a neutral grey in the image"
+	}), /* @__PURE__ */ e.createElement(i, {
+		onClick: () => void A(),
+		disabled: !h,
 		title: "Auto white balance (grey-world)"
-	})), /* @__PURE__ */ e.createElement(c, {
-		value: k,
-		onChange: F,
-		groups: L,
+	})), /* @__PURE__ */ e.createElement(s, {
+		value: O,
+		onChange: P,
+		groups: I,
 		ariaLabel: "White balance preset"
-	}), /* @__PURE__ */ e.createElement(l, { gap: 4 }, /* @__PURE__ */ e.createElement(l, { gap: 2 }, R ? /* @__PURE__ */ e.createElement(r, {
+	}), /* @__PURE__ */ e.createElement(c, { gap: 4 }, /* @__PURE__ */ e.createElement(c, { gap: 2 }, L ? /* @__PURE__ */ e.createElement(r, {
 		label: "Temp",
-		value: xe(f, _),
+		value: Se(d, g),
 		min: -100,
 		max: 100,
 		step: 1,
 		defaultValue: 0,
-		onChange: (e) => m("temperature", Se(e, _)),
-		onCommit: () => void h("Temperature"),
-		onAuto: N
+		onChange: (e) => p("temperature", Z(e, g)),
+		onCommit: () => void m("Temperature"),
+		onAuto: M
 	}) : /* @__PURE__ */ e.createElement(r, {
 		label: "Temp",
-		value: f,
+		value: d,
 		min: 2e3,
 		max: 5e4,
 		step: 10,
-		defaultValue: _,
-		onChange: (e) => m("temperature", e),
-		onCommit: () => void h("Temperature"),
-		onAuto: N
+		defaultValue: g,
+		onChange: (e) => p("temperature", e),
+		onCommit: () => void m("Temperature"),
+		onAuto: M
 	}), /* @__PURE__ */ e.createElement(r, {
 		label: "Tint",
-		value: p,
+		value: f,
 		min: E.min,
 		max: E.max,
 		defaultValue: 0,
-		onChange: (e) => m("tint", e),
-		onCommit: () => void h("Tint"),
-		onAuto: N
-	})), A && /* @__PURE__ */ e.createElement(u, {
+		onChange: (e) => p("tint", e),
+		onCommit: () => void m("Tint"),
+		onAuto: M
+	})), k && /* @__PURE__ */ e.createElement(l, {
 		tone: "secondary",
 		size: "xs"
-	}, A)), /* @__PURE__ */ e.createElement(c, {
-		value: String(b),
-		onChange: I,
+	}, k)), /* @__PURE__ */ e.createElement(s, {
+		value: String(_),
+		onChange: F,
 		options: we,
 		ariaLabel: "White balance adaptation",
 		title: Te

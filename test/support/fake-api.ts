@@ -15,7 +15,7 @@ import { create, type StoreApi, type UseBoundStore } from "zustand";
 import type {
   AutoAdjust,
   AutoButtonProps,
-  ButtonProps,
+  PickerButtonProps,
   CanvasPoint,
   CatalogPhoto,
   DevelopParams,
@@ -243,10 +243,6 @@ export function fakeApi({
     return React.createElement("div", { "data-select": props.value }, props.value);
   }
 
-  function Button({ variant, size, active, full, ...rest }: ButtonProps) {
-    return React.createElement("button", { type: "button", "data-kit": "button", "data-active": active ? "true" : undefined, ...rest });
-  }
-
   function Row({ children, justify, align }: RowProps) {
     return React.createElement("span", { "data-kit": "row", "data-justify": justify, "data-align": align }, children);
   }
@@ -259,7 +255,13 @@ export function fakeApi({
     return React.createElement("span", { "data-kit": "text", "data-tone": tone, "data-size": size }, children);
   }
 
-  const PickerIcon = () => React.createElement("svg", { "data-testid": "picker-icon" });
+  function PickerButton({ active, size, busy, ...rest }: PickerButtonProps) {
+    return React.createElement(
+      "button",
+      { type: "button", "data-kit": "picker-button", "data-active": active ? "true" : undefined, "aria-pressed": active, ...rest },
+      "Picker",
+    );
+  }
 
   const useMaskScope = (): MaskParamScope => {
     const adj = maskStore((s) => s.adj);
@@ -298,7 +300,7 @@ export function fakeApi({
       registerPanel: (c) => void panels.push(c),
       registerProcessingStage: (c) => void stages.push(c),
       registerStylesheet: (c) => void stylesheets.push(c),
-      components: fake<SafelightAPI["components"]>({ Panel, Slider, PickerIcon, AutoButton }, "api.components"),
+      components: fake<SafelightAPI["components"]>({ Panel, Slider, AutoButton }, "api.components"),
       stores: fake<SafelightAPI["stores"]>({ useDevelopStore: storeOf<DevelopState, FakeDevelop>(develop, "develop state") }, "api.stores"),
       develop: fake<SafelightAPI["develop"]>(
         {
@@ -310,7 +312,7 @@ export function fakeApi({
         "api.develop",
       ),
       catalog: fake<SafelightAPI["catalog"]>({ useActivePhoto: () => active }, "api.catalog"),
-      ui: fake<SafelightAPI["ui"]>({ tokens: TOKENS, Select, Button, Row, Stack, Text }, "api.ui"),
+      ui: fake<SafelightAPI["ui"]>({ tokens: TOKENS, Select, PickerButton, Row, Stack, Text }, "api.ui"),
     },
     "api",
   );

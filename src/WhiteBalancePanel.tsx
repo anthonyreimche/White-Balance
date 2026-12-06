@@ -49,8 +49,8 @@ function asShotLine(kind: PhotoKind, asShot: number, mode: string | undefined): 
 }
 
 export function WhiteBalancePanel() {
-  const { Panel, Slider, PickerIcon, AutoButton } = api.components;
-  const { Button, Row, Select, Stack, Text } = api.ui;
+  const { Panel, Slider, AutoButton } = api.components;
+  const { PickerButton, Row, Select, Stack, Text } = api.ui;
   const useDevelopStore = api.stores.useDevelopStore;
   const temperature = useDevelopStore((s) => s.params.temperature);
   const tint = useDevelopStore((s) => s.params.tint);
@@ -126,19 +126,12 @@ export function WhiteBalancePanel() {
       <Stack gap={8}>
         {/* Core's AutoButton carries an 8px bottom margin; centring would drop Picker 4px below it. */}
         <Row justify="space-between" align="flex-start">
-          <Button
-            size="sm"
+          <PickerButton
             active={picking}
             onClick={() => api.develop.setPickDrag(picking ? null : EYEDROPPER)}
             disabled={!hasHistogram}
             title="White balance selector — click a neutral grey in the image"
-            aria-pressed={picking}
-          >
-            <Row gap={4} align="center">
-              <PickerIcon size={12} />
-              Picker
-            </Row>
-          </Button>
+          />
           <AutoButton onClick={() => void runAuto()} disabled={!hasHistogram} title="Auto white balance (grey-world)" />
         </Row>
         <Select value={entry} onChange={choose} groups={groups} ariaLabel="White balance preset" />

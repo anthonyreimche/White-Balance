@@ -96,8 +96,8 @@ describe("activate", () => {
     expect(rig.stylesheets).toEqual([]);
   });
 
-  it("asks for Safelight 3.2.9, the first with the kit's Text", () => {
-    expect(manifest.minAppVersion).toBe("3.2.9");
+  it("asks for Safelight 3.2.10, the first with the kit's PickerButton", () => {
+    expect(manifest.minAppVersion).toBe("3.2.10");
   });
 });
 
@@ -146,9 +146,10 @@ describe("the White Balance panel", () => {
     expect(toolbar?.getAttribute("data-align")).toBe("flex-start");
   });
 
-  it("draws Picker as the app's small button, lit while it is on", () => {
+  it("draws Picker as core's PickerButton, its tooltip saying what the pick does, lit while it is on", () => {
     panel();
-    expect(picker().dataset.kit).toBe("button");
+    expect(picker().dataset.kit).toBe("picker-button");
+    expect(picker().title).toBe("White balance selector — click a neutral grey in the image");
     expect(picker().dataset.active).toBeUndefined();
     fireEvent.click(picker());
     expect(picker().dataset.active).toBe("true");
