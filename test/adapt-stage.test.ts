@@ -17,7 +17,14 @@ describe("adaptationStage", () => {
   });
 
   it("binds its one setting from the photo's bag, RGB gains by default", () => {
-    expect(stage.uniforms).toEqual([{ key: "uWbAdaptation", glslType: "int", default: ADAPTATION.rgb, label: "Adaptation" }]);
+    expect(stage.uniforms).toEqual([
+      {
+        key: "uWbAdaptation", glslType: "int",
+        default: ADAPTATION.rgb,
+        label: "Adaptation",
+        display: { options: ["RGB gains", "CAT16", "Bradford", "XYZ"] },
+      },
+    ]);
     expect(ADAPTATION_KEY).toBe("safelight.white-balance.adapt.uWbAdaptation");
     expect(stage.derive).toBeUndefined();
   });

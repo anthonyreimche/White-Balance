@@ -43,6 +43,8 @@ const ADAPTATION_OPTIONS = Object.values(ADAPTATION).map((a: Adaptation) => ({
 const ADAPTATION_TITLE =
   "How the white balance changes colours: RGB gains scale each channel; CAT16, Bradford and XYZ adapt the light in a cone-response space and compress the gamut toward white";
 
+const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
+
 function asShotLine(kind: PhotoKind, asShot: number, mode: string | undefined): string | null {
   if (kind === "rendered") return mode ? `As shot · ${mode}` : null;
   return mode ? `As shot ${asShot} K · ${mode}` : `As shot ${asShot} K`;
@@ -65,6 +67,7 @@ export function WhiteBalancePanel() {
   const [, noteAuto] = React.useReducer((n: number) => n + 1, 0);
 
   const kind = photoKind(photo);
+  const relative = kind === "rendered";
   const menu = React.useMemo(() => presetMenu(photo), [photo]);
   const auto = photo ? (autoResults.get(photo.id) ?? null) : null;
   const entry = selectedEntry({ temperature, tint }, asShotTemperature, menu.presets, auto);
@@ -86,7 +89,8 @@ export function WhiteBalancePanel() {
   const apply = (label: string, nextTemperature: number, nextTint: number) => {
     setParam("temperature", nextTemperature);
     setParam("tint", nextTint);
-    void commitEdit(`White Balance: ${label}`);
+    const shown = relative ? `Temp ${signed(relativeTemp(nextTemperature, asShotTemperature))}` : `${nextTemperature} K`;
+    void commitEdit(`White Balance: ${label}`, { detail: `${shown} · Tint ${nextTint}` });
   };
 
   const choose = (value: string) => {
@@ -100,7 +104,7 @@ export function WhiteBalancePanel() {
     const next = asAdaptation(Number(value));
     if (next === adaptation) return;
     setDynParams({ [ADAPTATION_KEY]: next });
-    void commitEdit(`White Balance: ${ADAPTATION_LABELS[next]}`);
+    void commitEdit("White Balance adaptation", { detail: ADAPTATION_LABELS[next] });
   };
 
   const groups: SelectGroup[] = [
@@ -118,8 +122,6 @@ export function WhiteBalancePanel() {
     groups.push({ items: [{ value: "none", label: "No presets for this camera", disabled: true }] });
   }
   groups.push({ items: [{ value: "custom", label: "Custom", disabled: true }] });
-
-  const relative = kind === "rendered";
 
   return (
     <Panel title="White Balance">

@@ -224,14 +224,14 @@ describe("the adaptation menu", () => {
   it("writes the choice to the photo as one step", () => {
     const { rig } = panel();
     act(() => rig.select(ADAPTATION_MENU).onChange("1"));
-    expect(rig.calls).toEqual([{ setDynParams: { [ADAPTATION_KEY]: 1 } }, { commitEdit: "White Balance: CAT16" }]);
+    expect(rig.calls).toEqual([{ setDynParams: { [ADAPTATION_KEY]: 1 } }, { commitEdit: "White Balance adaptation", detail: "CAT16" }]);
     expect(rig.select(ADAPTATION_MENU).value).toBe("1");
   });
 
   it("writes RGB gains as a value, so a preset carries it", () => {
     const { rig } = panel({ paramBag: { [ADAPTATION_KEY]: 3 } });
     act(() => rig.select(ADAPTATION_MENU).onChange("0"));
-    expect(rig.calls).toEqual([{ setDynParams: { [ADAPTATION_KEY]: 0 } }, { commitEdit: "White Balance: RGB gains" }]);
+    expect(rig.calls).toEqual([{ setDynParams: { [ADAPTATION_KEY]: 0 } }, { commitEdit: "White Balance adaptation", detail: "RGB gains" }]);
   });
 
   it("writes nothing when the choice doesn't change", () => {
@@ -294,7 +294,7 @@ describe("the preset menu", () => {
     expect(rig.calls).toEqual([
       { setParam: "temperature", value: 5770 },
       { setParam: "tint", value: 22 },
-      { commitEdit: "White Balance: Cool White Fluorescent" },
+      { commitEdit: "White Balance: Cool White Fluorescent", detail: "5770 K · Tint 22" },
     ]);
     expect(rig.select().value).toBe("preset:Cool White Fluorescent");
   });
@@ -315,7 +315,7 @@ describe("the preset menu", () => {
     expect(rig.calls).toEqual([
       { setParam: "temperature", value: AS_SHOT },
       { setParam: "tint", value: 0 },
-      { commitEdit: "White Balance: As Shot" },
+      { commitEdit: "White Balance: As Shot", detail: `${AS_SHOT} K · Tint 0` },
     ]);
     expect(rig.select().value).toBe("as-shot");
   });
@@ -354,7 +354,7 @@ describe("the preset menu", () => {
     expect(rig.calls).toEqual([
       { setParam: "temperature", value: 7500 },
       { setParam: "tint", value: 0 },
-      { commitEdit: "White Balance: Shade" },
+      { commitEdit: "White Balance: Shade", detail: "7500 K · Tint 0" },
     ]);
   });
 

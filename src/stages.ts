@@ -13,6 +13,7 @@
 
 import {
   ADAPTATION,
+  ADAPTATION_LABELS,
   BRADFORD_TO_XYZ,
   CAT16_TO_XYZ,
   D65_UV,
@@ -149,7 +150,7 @@ export function adaptationStage(): ProcessingStageContribution {
     anchor: "white-balance",
     glsl: ADAPT_GLSL,
     helpers: ADAPT_HELPERS,
-    uniforms: [{ key: ADAPTATION_UNIFORM, glslType: "int", default: ADAPTATION.rgb, label: "Adaptation" }],
+    uniforms: [{ key: ADAPTATION_UNIFORM, glslType: "int", default: ADAPTATION.rgb, label: "Adaptation", display: { options: Object.values(ADAPTATION_LABELS) } }],
     dormantWhen: { [ADAPTATION_UNIFORM]: ADAPTATION.rgb },
   };
 }

@@ -45,7 +45,7 @@ type FakeDevelopStore = UseBoundStore<StoreApi<FakeDevelop>>;
 
 export type DevelopCall =
   | { setParam: keyof DevelopParams; value: DevelopParams[keyof DevelopParams] }
-  | { commitEdit: string }
+  | { commitEdit: string; detail?: string }
   | { resetParams: (keyof DevelopParams)[]; label: string }
   | { setDynParams: Record<string, unknown> };
 
@@ -203,8 +203,8 @@ export function fakeApi({
         throw new Error(`The fake develop store holds only Temp and Tint, not ${key}`);
       });
     },
-    commitEdit: async (label) => {
-      calls.push({ commitEdit: label });
+    commitEdit: async (label, options) => {
+      calls.push(options?.detail === undefined ? { commitEdit: label } : { commitEdit: label, detail: options.detail });
     },
     setDynParams: (patch) => {
       calls.push({ setDynParams: patch });

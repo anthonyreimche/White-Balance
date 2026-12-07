@@ -234,7 +234,8 @@ function I() {
 			key: A,
 			glslType: "int",
 			default: _.rgb,
-			label: "Adaptation"
+			label: "Adaptation",
+			display: { options: Object.values(v) }
 		}],
 		dormantWhen: { [A]: _.rgb }
 	};
@@ -20617,10 +20618,10 @@ function xe(e, t, n, r) {
 	return i ? i.id : r && J(e, r) ? "auto" : "custom";
 }
 var Y = 1e6, X = 5e4;
-function Se(e, t) {
+function Z(e, t) {
 	return Math.round(Y / t - Y / e) || 0;
 }
-function Z(e, t) {
+function Se(e, t) {
 	if (e === 0) return t;
 	let n = Y / t - e;
 	return n <= Y / X ? X : Y / n;
@@ -20632,15 +20633,15 @@ var Ce = { onPress(e) {
 } }, Q = /* @__PURE__ */ new Map(), we = Object.values(_).map((e) => ({
 	value: String(e),
 	label: v[e]
-})), Te = "How the white balance changes colours: RGB gains scale each channel; CAT16, Bradford and XYZ adapt the light in a cone-response space and compress the gamut toward white";
-function Ee(e, t, n) {
+})), Te = "How the white balance changes colours: RGB gains scale each channel; CAT16, Bradford and XYZ adapt the light in a cone-response space and compress the gamut toward white", Ee = (e) => e > 0 ? `+${e}` : String(e);
+function De(e, t, n) {
 	return e === "rendered" ? n ? `As shot · ${n}` : null : n ? `As shot ${t} K · ${n}` : `As shot ${t} K`;
 }
-function De() {
-	let { Panel: n, Slider: r, AutoButton: i } = t.components, { PickerButton: a, Row: o, Select: s, Stack: c, Text: l } = t.ui, u = t.stores.useDevelopStore, d = u((e) => e.params.temperature), f = u((e) => e.params.tint), p = u((e) => e.setParam), m = u((e) => e.commitEdit), h = u((e) => e.histogram != null), g = u((e) => e.asShotTemperature), _ = u((e) => y(e.paramBag[j])), b = u((e) => e.setDynParams), x = t.develop.usePickDragHeld(), S = t.catalog.useActivePhoto(), [, C] = e.useReducer((e) => e + 1, 0), w = U(S), T = e.useMemo(() => be(S), [S]), D = S ? Q.get(S.id) ?? null : null, O = xe({
+function Oe() {
+	let { Panel: n, Slider: r, AutoButton: i } = t.components, { PickerButton: a, Row: o, Select: s, Stack: c, Text: l } = t.ui, u = t.stores.useDevelopStore, d = u((e) => e.params.temperature), f = u((e) => e.params.tint), p = u((e) => e.setParam), m = u((e) => e.commitEdit), h = u((e) => e.histogram != null), g = u((e) => e.asShotTemperature), _ = u((e) => y(e.paramBag[j])), b = u((e) => e.setDynParams), x = t.develop.usePickDragHeld(), S = t.catalog.useActivePhoto(), [, C] = e.useReducer((e) => e + 1, 0), w = U(S), T = w === "rendered", D = e.useMemo(() => be(S), [S]), O = S ? Q.get(S.id) ?? null : null, k = xe({
 		temperature: d,
 		tint: f
-	}, g, T.presets, D), k = Ee(w, g, S?.exif.whiteBalance), A = async () => {
+	}, g, D.presets, O), A = De(w, g, S?.exif.whiteBalance), M = async () => {
 		if (!h) return;
 		let e = u.getState();
 		await t.develop.autoAdjust.whiteBalance();
@@ -20649,17 +20650,19 @@ function De() {
 			temperature: r,
 			tint: i
 		}), C());
-	}, M = h ? () => void A() : void 0, N = (e, t, n) => {
-		p("temperature", t), p("tint", n), m(`White Balance: ${e}`);
-	}, P = (e) => {
-		if (e === "auto") return void A();
-		if (e === "as-shot") return N("As Shot", g, 0);
-		let t = T.presets.find((t) => t.id === e);
-		t && N(t.label, t.temperature, t.tint);
+	}, N = h ? () => void M() : void 0, P = (e, t, n) => {
+		p("temperature", t), p("tint", n);
+		let r = T ? `Temp ${Ee(Z(t, g))}` : `${t} K`;
+		m(`White Balance: ${e}`, { detail: `${r} · Tint ${n}` });
 	}, F = (e) => {
+		if (e === "auto") return void M();
+		if (e === "as-shot") return P("As Shot", g, 0);
+		let t = D.presets.find((t) => t.id === e);
+		t && P(t.label, t.temperature, t.tint);
+	}, I = (e) => {
 		let t = y(Number(e));
-		t !== _ && (b({ [j]: t }), m(`White Balance: ${v[t]}`));
-	}, I = [{ items: [{
+		t !== _ && (b({ [j]: t }), m("White Balance adaptation", { detail: v[t] }));
+	}, L = [{ items: [{
 		value: "as-shot",
 		label: "As Shot"
 	}, {
@@ -20667,23 +20670,21 @@ function De() {
 		label: "Auto",
 		disabled: !h
 	}] }];
-	T.presets.length > 0 && I.push({
-		title: T.title,
-		items: T.presets.map((e) => ({
+	return D.presets.length > 0 && L.push({
+		title: D.title,
+		items: D.presets.map((e) => ({
 			value: e.id,
 			label: e.label
 		}))
-	}), T.missing && I.push({ items: [{
+	}), D.missing && L.push({ items: [{
 		value: "none",
 		label: "No presets for this camera",
 		disabled: !0
-	}] }), I.push({ items: [{
+	}] }), L.push({ items: [{
 		value: "custom",
 		label: "Custom",
 		disabled: !0
-	}] });
-	let L = w === "rendered";
-	return /* @__PURE__ */ e.createElement(n, { title: "White Balance" }, /* @__PURE__ */ e.createElement(c, { gap: 8 }, /* @__PURE__ */ e.createElement(o, {
+	}] }), /* @__PURE__ */ e.createElement(n, { title: "White Balance" }, /* @__PURE__ */ e.createElement(c, { gap: 8 }, /* @__PURE__ */ e.createElement(o, {
 		justify: "space-between",
 		align: "flex-start"
 	}, /* @__PURE__ */ e.createElement(a, {
@@ -20692,24 +20693,24 @@ function De() {
 		disabled: !h,
 		title: "White balance selector — click a neutral grey in the image"
 	}), /* @__PURE__ */ e.createElement(i, {
-		onClick: () => void A(),
+		onClick: () => void M(),
 		disabled: !h,
 		title: "Auto white balance (grey-world)"
 	})), /* @__PURE__ */ e.createElement(s, {
-		value: O,
-		onChange: P,
-		groups: I,
+		value: k,
+		onChange: F,
+		groups: L,
 		ariaLabel: "White balance preset"
-	}), /* @__PURE__ */ e.createElement(c, { gap: 4 }, /* @__PURE__ */ e.createElement(c, { gap: 2 }, L ? /* @__PURE__ */ e.createElement(r, {
+	}), /* @__PURE__ */ e.createElement(c, { gap: 4 }, /* @__PURE__ */ e.createElement(c, { gap: 2 }, T ? /* @__PURE__ */ e.createElement(r, {
 		label: "Temp",
-		value: Se(d, g),
+		value: Z(d, g),
 		min: -100,
 		max: 100,
 		step: 1,
 		defaultValue: 0,
-		onChange: (e) => p("temperature", Z(e, g)),
+		onChange: (e) => p("temperature", Se(e, g)),
 		onCommit: () => void m("Temperature"),
-		onAuto: M
+		onAuto: N
 	}) : /* @__PURE__ */ e.createElement(r, {
 		label: "Temp",
 		value: d,
@@ -20719,7 +20720,7 @@ function De() {
 		defaultValue: g,
 		onChange: (e) => p("temperature", e),
 		onCommit: () => void m("Temperature"),
-		onAuto: M
+		onAuto: N
 	}), /* @__PURE__ */ e.createElement(r, {
 		label: "Tint",
 		value: f,
@@ -20728,19 +20729,19 @@ function De() {
 		defaultValue: 0,
 		onChange: (e) => p("tint", e),
 		onCommit: () => void m("Tint"),
-		onAuto: M
-	})), k && /* @__PURE__ */ e.createElement(l, {
+		onAuto: N
+	})), A && /* @__PURE__ */ e.createElement(l, {
 		tone: "secondary",
 		size: "xs"
-	}, k)), /* @__PURE__ */ e.createElement(s, {
+	}, A)), /* @__PURE__ */ e.createElement(s, {
 		value: String(_),
-		onChange: F,
+		onChange: I,
 		options: we,
 		ariaLabel: "White balance adaptation",
 		title: Te
 	})));
 }
-function Oe() {
+function ke() {
 	let { Slider: n } = t.components, { Stack: r } = t.ui, i = t.develop.useMaskScope();
 	return /* @__PURE__ */ e.createElement(r, { gap: 2 }, /* @__PURE__ */ e.createElement(n, {
 		label: "Temp",
@@ -20762,16 +20763,16 @@ function Oe() {
 		onCommit: () => i.commit("Mask Tint")
 	}));
 }
-var ke = {
-	component: Oe,
+var Ae = {
+	component: ke,
 	order: 20,
 	owns: ["temperature", "tint"]
-}, $ = "core.white-balance", Ae = 3;
-function je(e) {
+}, $ = "core.white-balance", je = 3;
+function Me(e) {
 	n(e), e.registerProcessingStage(O(3)), e.registerProcessingStage(I()), e.registerPanel({
 		id: $,
 		title: "White Balance",
-		component: De,
+		component: Oe,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -20784,10 +20785,10 @@ function je(e) {
 			let t = e.stores.useDevelopStore.getState();
 			t.setDynParams({ [j]: void 0 }), t.resetParams(["temperature", "tint"], "Reset White Balance");
 		},
-		mask: ke
+		mask: Ae
 	});
 }
 //#endregion
-export { Ae as LINE, $ as PANEL_ID, je as activate };
+export { je as LINE, $ as PANEL_ID, Me as activate };
 
 //# sourceMappingURL=index.js.map
