@@ -163,7 +163,13 @@ export interface Rig {
    *  preset menu unless a test names another. */
   select(ariaLabel?: string): SelectProps;
   mask: { adj: MaskShift; commits: string[] };
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 export function fakeApi({
   histogram = true,
@@ -172,7 +178,14 @@ export function fakeApi({
   asShot = AS_SHOT,
   photo = Z6_RAW as PhotoSketch | null,
   paramBag = {} as Record<string, unknown>,
+  language = "en",
+  messages = {} as Record<string, string>,
 } = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const calls: DevelopCall[] = [];
   const autos: AutoCall[] = [];
   const panels: PanelContribution[] = [];
@@ -300,6 +313,10 @@ export function fakeApi({
       registerPanel: (c) => void panels.push(c),
       registerProcessingStage: (c) => void stages.push(c),
       registerStylesheet: (c) => void stylesheets.push(c),
+      i18n: fake<SafelightAPI["i18n"]>(
+        { t, useT: () => t, language: () => language, useLanguage: () => language, onChange: () => () => {} },
+        "api.i18n",
+      ),
       components: fake<SafelightAPI["components"]>({ Panel, Slider, AutoButton }, "api.components"),
       stores: fake<SafelightAPI["stores"]>({ useDevelopStore: storeOf<DevelopState, FakeDevelop>(develop, "develop state") }, "api.stores"),
       develop: fake<SafelightAPI["develop"]>(
@@ -342,5 +359,6 @@ export function fakeApi({
       return props;
     },
     mask,
+    asked,
   };
 }

@@ -42,6 +42,10 @@ and photos keep their white balance. While the extension is off or
 uninstalled, photos show at their as-shot white balance; Develop says so for
 photos that had their own. Masks' Temp and Tint keep rendering either way.
 
+## Languages
+
+From 3.3.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese, the light-source preset names included. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit, and the camera's own white balance setting shows as the photo records it.
+
 ## Release lines
 
 A release's major version is its line, the process version its stage text was

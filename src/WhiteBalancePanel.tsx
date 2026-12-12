@@ -12,7 +12,7 @@
 
 import { ADAPTATION, ADAPTATION_LABELS, asAdaptation, type Adaptation } from "./adaptation";
 import { React, api } from "./rt";
-import type { MaskPanelContribution, PickDragTool, SelectGroup } from "./safelight";
+import type { MaskPanelContribution, PickDragTool, SafelightAPI, SelectGroup } from "./safelight";
 import {
   kelvinForRelative,
   photoKind,
@@ -45,9 +45,12 @@ const ADAPTATION_TITLE =
 
 const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
 
-function asShotLine(kind: PhotoKind, asShot: number, mode: string | undefined): string | null {
-  if (kind === "rendered") return mode ? `As shot · ${mode}` : null;
-  return mode ? `As shot ${asShot} K · ${mode}` : `As shot ${asShot} K`;
+type Translate = ReturnType<SafelightAPI["i18n"]["useT"]>;
+
+/** The camera's white balance setting (`mode`) is its EXIF text, shown as recorded. */
+function asShotLine(t: Translate, kind: PhotoKind, asShot: number, mode: string | undefined): string | null {
+  if (kind === "rendered") return mode ? t("As shot · {mode}", { mode }) : null;
+  return mode ? t("As shot {kelvin} K · {mode}", { kelvin: asShot, mode }) : t("As shot {kelvin} K", { kelvin: asShot });
 }
 
 export function WhiteBalancePanel() {
@@ -65,27 +68,29 @@ export function WhiteBalancePanel() {
   const picking = api.develop.usePickDragHeld();
   const photo = api.catalog.useActivePhoto();
   const [, noteAuto] = React.useReducer((n: number) => n + 1, 0);
+  const t = api.i18n.useT();
 
   const kind = photoKind(photo);
   const relative = kind === "rendered";
   const menu = React.useMemo(() => presetMenu(photo), [photo]);
   const auto = photo ? (autoResults.get(photo.id) ?? null) : null;
   const entry = selectedEntry({ temperature, tint }, asShotTemperature, menu.presets, auto);
-  const line = asShotLine(kind, asShotTemperature, photo?.exif.whiteBalance);
+  const line = asShotLine(t, kind, asShotTemperature, photo?.exif.whiteBalance);
 
   const runAuto = async () => {
     if (!hasHistogram) return;
     const before = useDevelopStore.getState();
     await api.develop.autoAdjust.whiteBalance();
     const after = useDevelopStore.getState();
-    const { temperature: t, tint: g } = after.params;
-    const moved = t !== before.params.temperature || g !== before.params.tint;
+    const { temperature: k, tint: g } = after.params;
+    const moved = k !== before.params.temperature || g !== before.params.tint;
     if (!before.photoId || after.photoId !== before.photoId || !moved) return;
-    autoResults.set(before.photoId, { temperature: t, tint: g });
+    autoResults.set(before.photoId, { temperature: k, tint: g });
     noteAuto();
   };
   const onAuto = hasHistogram ? () => void runAuto() : undefined;
 
+  // Undo's step names are stored with the edit, so they stay English.
   const apply = (label: string, nextTemperature: number, nextTint: number) => {
     setParam("temperature", nextTemperature);
     setParam("tint", nextTint);
@@ -110,21 +115,21 @@ export function WhiteBalancePanel() {
   const groups: SelectGroup[] = [
     {
       items: [
-        { value: "as-shot", label: "As Shot" },
-        { value: "auto", label: "Auto", disabled: !hasHistogram },
+        { value: "as-shot", label: t("As Shot") },
+        { value: "auto", label: t("Auto"), disabled: !hasHistogram },
       ],
     },
   ];
   if (menu.presets.length > 0) {
-    groups.push({ title: menu.title, items: menu.presets.map((p) => ({ value: p.id, label: p.label })) });
+    groups.push({ title: menu.title, items: menu.presets.map((p) => ({ value: p.id, label: t(p.label) })) });
   }
   if (menu.missing) {
-    groups.push({ items: [{ value: "none", label: "No presets for this camera", disabled: true }] });
+    groups.push({ items: [{ value: "none", label: t("No presets for this camera"), disabled: true }] });
   }
-  groups.push({ items: [{ value: "custom", label: "Custom", disabled: true }] });
+  groups.push({ items: [{ value: "custom", label: t("Custom"), disabled: true }] });
 
   return (
-    <Panel title="White Balance">
+    <Panel id="White Balance" title={t("White Balance")}>
       <Stack gap={8}>
         {/* Core's AutoButton carries an 8px bottom margin; centring would drop Picker 4px below it. */}
         <Row justify="space-between" align="flex-start">
@@ -132,16 +137,16 @@ export function WhiteBalancePanel() {
             active={picking}
             onClick={() => api.develop.setPickDrag(picking ? null : EYEDROPPER)}
             disabled={!hasHistogram}
-            title="White balance selector — click a neutral grey in the image"
+            title={t("White balance selector — click a neutral grey in the image")}
           />
-          <AutoButton onClick={() => void runAuto()} disabled={!hasHistogram} title="Auto white balance (grey-world)" />
+          <AutoButton onClick={() => void runAuto()} disabled={!hasHistogram} title={t("Auto white balance (grey-world)")} />
         </Row>
-        <Select value={entry} onChange={choose} groups={groups} ariaLabel="White balance preset" />
+        <Select value={entry} onChange={choose} groups={groups} ariaLabel={t("White balance preset")} />
         <Stack gap={4}>
           <Stack gap={2}>
             {relative ? (
               <Slider
-                label="Temp"
+                label={t("Temp")}
                 value={relativeTemp(temperature, asShotTemperature)}
                 min={-100}
                 max={100}
@@ -153,7 +158,7 @@ export function WhiteBalancePanel() {
               />
             ) : (
               <Slider
-                label="Temp"
+                label={t("Temp")}
                 value={temperature}
                 min={2000}
                 max={50000}
@@ -165,7 +170,7 @@ export function WhiteBalancePanel() {
               />
             )}
             <Slider
-              label="Tint"
+              label={t("Tint")}
               value={tint}
               min={TINT_RANGE.min}
               max={TINT_RANGE.max}
@@ -184,9 +189,9 @@ export function WhiteBalancePanel() {
         <Select
           value={String(adaptation)}
           onChange={chooseAdaptation}
-          options={ADAPTATION_OPTIONS}
-          ariaLabel="White balance adaptation"
-          title={ADAPTATION_TITLE}
+          options={ADAPTATION_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+          ariaLabel={t("White balance adaptation")}
+          title={t(ADAPTATION_TITLE)}
         />
       </Stack>
     </Panel>
@@ -197,10 +202,11 @@ function WhiteBalanceMaskPanel() {
   const { Slider } = api.components;
   const { Stack } = api.ui;
   const scope = api.develop.useMaskScope();
+  const t = api.i18n.useT();
   return (
     <Stack gap={2}>
       <Slider
-        label="Temp"
+        label={t("Temp")}
         value={scope.adj.temperature}
         min={-100}
         max={100}
@@ -210,7 +216,7 @@ function WhiteBalanceMaskPanel() {
         onCommit={() => scope.commit("Mask Temp")}
       />
       <Slider
-        label="Tint"
+        label={t("Tint")}
         value={scope.adj.tint}
         min={-100}
         max={100}

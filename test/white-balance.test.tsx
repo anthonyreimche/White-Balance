@@ -96,8 +96,8 @@ describe("activate", () => {
     expect(rig.stylesheets).toEqual([]);
   });
 
-  it("asks for Safelight 3.2.10, the first with the kit's PickerButton", () => {
-    expect(manifest.minAppVersion).toBe("3.2.10");
+  it("asks for Safelight 3.2.11, the first that reads its translations", () => {
+    expect(manifest.minAppVersion).toBe("3.2.11");
   });
 });
 

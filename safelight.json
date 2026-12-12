@@ -1,7 +1,7 @@
 {
   "id": "safelight.white-balance",
   "name": "White Balance",
-  "version": "3.2.2",
+  "version": "3.3.0",
   "description": "Temperature and tint, with an eyedropper, Auto, and presets from your camera.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -24,5 +24,8 @@
   "worksWith": [
     "anthonyreimche/Develop"
   ],
-  "minAppVersion": "3.2.10"
+  "minAppVersion": "3.2.11",
+  "languages": {
+    "available": ["fr", "de", "zh-Hans", "zh-Hant"]
+  }
 }
